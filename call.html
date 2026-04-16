@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<!-- frontier-build -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <meta name="theme-color" content="#05070b" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Frontier PTT" />
+  <title>AeroVista | Frontier</title>
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" href="./icons/icon-192.png" sizes="192x192" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <style>
+    :root{
+      --bg:#05070b;
+      --bg-2:#0a0e14;
+      --panel:#0d121a;
+      --panel-2:#101826;
+      --line:#1d2b3e;
+      --text:#e9f3ff;
+      --muted:#8ea1b9;
+      --accent:#4ce5ba;
+      --accent-2:#7ba8ff;
+      --danger:#ff5c74;
+      --warn:#ffc95f;
+      --ok:#3be18d;
+      --shadow:0 20px 40px rgba(0,0,0,.35);
+      --radius:22px;
+      --safe-top:env(safe-area-inset-top, 0px);
+      --safe-bottom:env(safe-area-inset-bottom, 0px);
+    }
+    *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:
+        radial-gradient(1000px 500px at 15% -10%, rgba(76,229,186,.14), transparent 60%),
+        radial-gradient(900px 500px at 100% 10%, rgba(123,168,255,.14), transparent 55%),
+        linear-gradient(180deg, var(--bg) 0%, var(--bg-2) 100%);
+      color:var(--text);
+      font:500 16px/1.45 Inter, ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, sans-serif;
+    }
+    .app{
+      min-height:100%;
+      display:flex;
+      flex-direction:column;
+      max-width:860px;
+      margin:0 auto;
+      padding:calc(14px + var(--safe-top)) 14px calc(16px + var(--safe-bottom));
+      gap:14px;
+    }
+    .hero,.card,.ptt-wrap,.log{
+      background:linear-gradient(180deg, rgba(16,24,38,.95), rgba(10,15,23,.98));
+      border:1px solid var(--line);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+    }
+    .hero{padding:18px 18px 16px}
+    .brand-row{display:flex;justify-content:space-between;gap:12px;align-items:flex-start}
+    .brand{display:flex;gap:12px;align-items:center}
+    .mark{
+      width:52px;height:52px;border-radius:16px;display:grid;place-items:center;
+      background:linear-gradient(180deg, rgba(76,229,186,.14), rgba(123,168,255,.12));
+      border:1px solid rgba(123,168,255,.2);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.06);
+      flex:0 0 auto;
+    }
+    .mark svg{width:30px;height:30px}
+    h1{margin:0;font-size:1.3rem;letter-spacing:.2px}
+    .sub{margin-top:4px;color:var(--muted);font-size:.95rem}
+    .badge-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+    .badge{
+      padding:7px 10px;border-radius:999px;border:1px solid var(--line);background:#0a111b;color:#b8cae0;font-size:.78rem;
+    }
+    .actions{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+    button,input,textarea,select{font:inherit}
+    button{
+      border:none;border-radius:16px;padding:12px 14px;font-weight:700;cursor:pointer;
+      color:#041018;background:linear-gradient(180deg,var(--accent),var(--accent-2));
+      box-shadow:0 12px 24px rgba(76,229,186,.18), inset 0 1px 0 rgba(255,255,255,.28);
+    }
+    button.secondary{background:#0a111b;color:var(--text);border:1px solid var(--line);box-shadow:none;font-weight:650}
+    button.warn{background:linear-gradient(180deg,#ffc6cf,var(--danger));color:#24050a;box-shadow:0 12px 24px rgba(255,92,116,.18)}
+    button:disabled{opacity:.5;cursor:not-allowed;transform:none}
+    .status-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+    @media (max-width:720px){.status-grid{grid-template-columns:1fr 1fr}.actions{width:100%;justify-content:stretch}.actions button{flex:1}}
+    .card{padding:16px}
+    .label{font-size:.78rem;color:var(--muted);text-transform:uppercase;letter-spacing:.1em;margin-bottom:7px}
+    .stat{display:flex;gap:10px;align-items:center;background:#09101a;border:1px solid var(--line);border-radius:18px;padding:12px 13px}
+    .dot{width:11px;height:11px;border-radius:50%;background:#5f728a;box-shadow:0 0 0 6px rgba(95,114,138,.12)}
+    .dot.ok{background:var(--ok);box-shadow:0 0 0 6px rgba(59,225,141,.12)}
+    .dot.warn{background:var(--danger);box-shadow:0 0 0 6px rgba(255,92,116,.12)}
+    .dot.wait{background:var(--warn);box-shadow:0 0 0 6px rgba(255,201,95,.12)}
+    .stat-value{font-weight:700}
+    .muted{color:var(--muted)}
+    .ptt-wrap{padding:18px;display:flex;flex-direction:column;gap:16px;align-items:center;position:relative;overflow:hidden}
+    .ptt-halo{
+      position:absolute;inset:auto auto 50%;left:50%;transform:translate(-50%,50%);
+      width:280px;height:280px;border-radius:999px;
+      background:radial-gradient(circle, rgba(76,229,186,.18) 0%, rgba(76,229,186,.08) 38%, transparent 68%);
+      pointer-events:none;opacity:.45;
+      transition:transform .15s ease, opacity .15s ease;
+    }
+    .ptt-wrap.talking .ptt-halo{opacity:.95;transform:translate(-50%,50%) scale(1.08)}
+    .channel-line{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center;text-align:center}
+    .channel-chip{padding:7px 11px;border-radius:999px;background:#0b121d;border:1px solid var(--line);color:#bfd0e3;font-size:.84rem}
+    .ptt-btn{
+      width:min(68vw, 310px);aspect-ratio:1/1;border-radius:999px;border:1px solid rgba(123,168,255,.24);
+      display:grid;place-items:center;padding:18px;text-align:center;user-select:none;touch-action:manipulation;
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255,255,255,.12), transparent 28%),
+        linear-gradient(180deg, rgba(76,229,186,.22), rgba(123,168,255,.18));
+      box-shadow:
+        0 28px 70px rgba(0,0,0,.45),
+        inset 0 1px 0 rgba(255,255,255,.18),
+        inset 0 -12px 30px rgba(0,0,0,.18);
+      color:var(--text);
+    }
+    .ptt-btn .tiny{font-size:.82rem;color:#d6e7ff;opacity:.85;margin-bottom:8px}
+    .ptt-btn .main{font-size:1.55rem;font-weight:800;letter-spacing:.02em}
+    .ptt-btn .sub-main{font-size:.92rem;color:#d0ddf0;margin-top:8px}
+    .ptt-btn.active{
+      background:
+        radial-gradient(circle at 30% 20%, rgba(255,255,255,.18), transparent 28%),
+        linear-gradient(180deg, rgba(255,92,116,.86), rgba(255,120,78,.84));
+      box-shadow:0 20px 70px rgba(255,92,116,.38), inset 0 1px 0 rgba(255,255,255,.18), inset 0 -12px 30px rgba(0,0,0,.2);
+    }
+    .ptt-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%}
+    @media (max-width:640px){.ptt-row{grid-template-columns:1fr}}
+    .setting-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    @media (max-width:720px){.setting-grid{grid-template-columns:1fr}}
+    .field{display:flex;flex-direction:column;gap:8px}
+    input,textarea,select{
+      width:100%;border-radius:16px;border:1px solid var(--line);background:#09101a;color:var(--text);padding:12px 13px;outline:none;
+    }
+    textarea{min-height:110px;resize:vertical;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.88rem}
+    .row{display:flex;gap:8px;flex-wrap:wrap}
+    .row > *{flex:1}
+    .helper{font-size:.84rem;color:var(--muted)}
+    .log{padding:14px 16px}
+    .log ul{margin:8px 0 0;padding-left:18px;color:#c8d7e8}
+    .log li+li{margin-top:6px}
+    .footer{padding:4px 6px 0;text-align:center;color:#8497ae;font-size:.78rem}
+    .hidden{display:none !important}
+    .mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  </style>
+</head>
+<body>
+  <main class="app">
+    <section class="hero">
+      <div class="brand-row">
+        <div>
+          <div class="brand">
+            <div class="mark" aria-hidden="true">
+              <svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <path d="M32 8 52 50H41l-9-18-9 18H12L32 8Z" fill="url(#g)"/>
+                <path d="M32 19 44 44h-6l-6-12-6 12h-6l12-25Z" fill="rgba(255,255,255,.18)"/>
+                <defs>
+                  <linearGradient id="g" x1="32" y1="8" x2="32" y2="50" gradientUnits="userSpaceOnUse">
+                    <stop stop-color="#4CE5BA"/>
+                    <stop offset="1" stop-color="#7BA8FF"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+            </div>
+            <div>
+              <h1>AeroVista | Frontier</h1>
+              <div class="sub">Mobile-first private push-to-talk over your tailnet</div>
+            </div>
+          </div>
+          <div class="badge-row">
+            <span class="badge">PWA installable</span>
+            <span class="badge">No TURN / no STUN</span>
+            <span class="badge">Tailnet / LAN friendly</span>
+            <span class="badge">Manual pairing MVP</span>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="installBtn" class="secondary hidden">Install</button>
+          <button id="wakeBtn" class="secondary">Keep Awake</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="status-grid">
+      <div class="stat">
+        <div class="dot" id="connDot"></div>
+        <div>
+          <div class="label">Link</div>
+          <div class="stat-value" id="connState">Idle</div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="dot" id="micDot"></div>
+        <div>
+          <div class="label">Mic</div>
+          <div class="stat-value" id="micState">Not armed</div>
+        </div>
+      </div>
+      <div class="stat">
+        <div class="dot" id="txDot"></div>
+        <div>
+          <div class="label">Transmit</div>
+          <div class="stat-value" id="txState">Muted</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="ptt-wrap" id="pttWrap">
+      <div class="ptt-halo" aria-hidden="true"></div>
+      <div class="channel-line">
+        <span class="channel-chip">Channel <span id="channelLabel">Frontier Main</span></span>
+        <span class="channel-chip">Handle <span id="handleLabel">Ranger</span></span>
+      </div>
+
+      <button id="pttBtn" class="ptt-btn" disabled aria-label="Push to talk">
+        <div>
+          <div class="tiny">Hold to transmit</div>
+          <div class="main" id="pttMain">Pair First</div>
+          <div class="sub-main" id="pttSub">Private PTT ready after connection</div>
+        </div>
+      </button>
+
+      <div class="ptt-row">
+        <button id="armBtn">Arm Microphone</button>
+        <button id="disconnectBtn" class="warn" disabled>Disconnect</button>
+      </div>
+      <div class="helper">Works best when both devices are on the same Tailscale tailnet or local network. This MVP keeps your current no-server pairing flow and wraps it in a mobile app shell.</div>
+    </section>
+
+    <section class="card">
+      <div class="label">Identity & audio</div>
+      <div class="setting-grid">
+        <div class="field">
+          <label for="handleInput">Handle</label>
+          <input id="handleInput" maxlength="28" placeholder="Ranger" value="Ranger" />
+        </div>
+        <div class="field">
+          <label for="channelInput">Channel</label>
+          <input id="channelInput" maxlength="28" placeholder="Frontier Main" value="Frontier Main" />
+        </div>
+        <div class="field">
+          <label for="monitorVolume">Remote monitor volume</label>
+          <input id="monitorVolume" type="range" min="0" max="100" step="1" value="100" />
+        </div>
+        <div class="field">
+          <label for="behaviorSelect">PTT behavior</label>
+          <select id="behaviorSelect">
+            <option value="hold">Hold to talk</option>
+            <option value="toggle">Tap to latch</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="row" style="align-items:center;margin-bottom:10px">
+        <div style="flex:1">
+          <div class="label">Pairing console</div>
+          <div class="helper">Use this for the first link. After that, Frontier behaves like a one-to-one walkie-talkie.</div>
+        </div>
+        <button id="togglePairingBtn" class="secondary">Show Pairing</button>
+      </div>
+
+      <div id="pairingPanel" class="hidden">
+        <div class="field" style="margin-bottom:12px">
+          <label>Create session offer</label>
+          <div class="row">
+            <button id="createOfferBtn">Create Offer</button>
+            <button id="copyOfferBtn" class="secondary" disabled>Copy Offer</button>
+            <button id="clearOfferBtn" class="secondary">Clear</button>
+          </div>
+          <textarea id="offerOut" placeholder="Base64 offer appears here"></textarea>
+        </div>
+
+        <div class="field" style="margin-bottom:12px">
+          <label>Paste remote offer to answer</label>
+          <textarea id="offerIn" placeholder="Paste remote base64 offer"></textarea>
+          <div class="row">
+            <button id="answerOfferBtn">Answer Offer</button>
+            <button id="copyAnswerBtn" class="secondary" disabled>Copy Answer</button>
+            <button id="clearAnswerBtn" class="secondary">Clear</button>
+          </div>
+          <textarea id="answerOut" placeholder="Base64 answer appears here"></textarea>
+        </div>
+
+        <div class="field">
+          <label>Paste remote answer to finish pairing</label>
+          <textarea id="answerIn" placeholder="Paste remote base64 answer"></textarea>
+          <div class="row">
+            <button id="acceptAnswerBtn">Accept Answer</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="log">
+      <div class="label">Field notes</div>
+      <ul id="eventLog"></ul>
+    </section>
+
+    <div class="footer">Frontier PTT MVP • manual signaling shell on top of your existing VoiceDrop WebRTC approach • ready for a later WebSocket auto-pairing upgrade</div>
+  </main>
+
+  <script>
+    let pc = null;
+    let localStream = null;
+    let remoteAudio = null;
+    let isTalking = false;
+    let isLatched = false;
+    let deferredPrompt = null;
+    let wakeLock = null;
+
+    const $ = s => document.querySelector(s);
+    const ui = {
+      connDot: $('#connDot'), connState: $('#connState'),
+      micDot: $('#micDot'), micState: $('#micState'),
+      txDot: $('#txDot'), txState: $('#txState'),
+      pttWrap: $('#pttWrap'), pttBtn: $('#pttBtn'), pttMain: $('#pttMain'), pttSub: $('#pttSub'),
+      armBtn: $('#armBtn'), disconnectBtn: $('#disconnectBtn'),
+      createOfferBtn: $('#createOfferBtn'), copyOfferBtn: $('#copyOfferBtn'), clearOfferBtn: $('#clearOfferBtn'),
+      answerOfferBtn: $('#answerOfferBtn'), copyAnswerBtn: $('#copyAnswerBtn'), clearAnswerBtn: $('#clearAnswerBtn'),
+      acceptAnswerBtn: $('#acceptAnswerBtn'), togglePairingBtn: $('#togglePairingBtn'), pairingPanel: $('#pairingPanel'),
+      offerOut: $('#offerOut'), offerIn: $('#offerIn'), answerOut: $('#answerOut'), answerIn: $('#answerIn'),
+      handleInput: $('#handleInput'), channelInput: $('#channelInput'), handleLabel: $('#handleLabel'), channelLabel: $('#channelLabel'),
+      monitorVolume: $('#monitorVolume'), behaviorSelect: $('#behaviorSelect'), installBtn: $('#installBtn'), wakeBtn: $('#wakeBtn'),
+      eventLog: $('#eventLog')
+    };
+
+    function log(msg){
+      const li = document.createElement('li');
+      const stamp = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+      li.textContent = `[${stamp}] ${msg}`;
+      ui.eventLog.prepend(li);
+      while (ui.eventLog.children.length > 9) ui.eventLog.removeChild(ui.eventLog.lastChild);
+    }
+
+    function setDot(el, state=''){ el.className = `dot ${state}`.trim(); }
+    function setConn(state, dot=''){ ui.connState.textContent = state; setDot(ui.connDot, dot); }
+    function setMic(state, dot=''){ ui.micState.textContent = state; setDot(ui.micDot, dot); }
+    function setTx(state, dot=''){ ui.txState.textContent = state; setDot(ui.txDot, dot); }
+
+    function syncLabels(){
+      ui.handleLabel.textContent = ui.handleInput.value.trim() || 'Ranger';
+      ui.channelLabel.textContent = ui.channelInput.value.trim() || 'Frontier Main';
+      localStorage.setItem('frontier.handle', ui.handleInput.value);
+      localStorage.setItem('frontier.channel', ui.channelInput.value);
+      localStorage.setItem('frontier.behavior', ui.behaviorSelect.value);
+      localStorage.setItem('frontier.monitorVolume', ui.monitorVolume.value);
+    }
+
+    function restorePrefs(){
+      ui.handleInput.value = localStorage.getItem('frontier.handle') || 'Ranger';
+      ui.channelInput.value = localStorage.getItem('frontier.channel') || 'Frontier Main';
+      ui.behaviorSelect.value = localStorage.getItem('frontier.behavior') || 'hold';
+      ui.monitorVolume.value = localStorage.getItem('frontier.monitorVolume') || '100';
+      syncLabels();
+    }
+
+    function b64(obj){ return btoa(JSON.stringify(obj)); }
+    function unb64(text){ return JSON.parse(atob(text.trim())); }
+    const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+    function updatePttVisual(){
+      ui.pttBtn.classList.toggle('active', isTalking);
+      ui.pttWrap.classList.toggle('talking', isTalking);
+      if (isTalking) {
+        ui.pttMain.textContent = 'TRANSMITTING';
+        ui.pttSub.textContent = 'Release to mute';
+        setTx('Live', 'warn');
+      } else if (pc && pc.connectionState === 'connected') {
+        ui.pttMain.textContent = 'READY';
+        ui.pttSub.textContent = ui.behaviorSelect.value === 'toggle' ? 'Tap to talk / tap again to mute' : 'Hold to talk';
+        setTx('Muted', 'ok');
+      } else {
+        ui.pttMain.textContent = localStream ? 'Awaiting Pair' : 'Pair First';
+        ui.pttSub.textContent = localStream ? 'Finish pairing to enable PTT' : 'Private PTT ready after connection';
+        setTx('Muted');
+      }
+    }
+
+    function setTalking(next){
+      isTalking = !!next;
+      if (localStream) {
+        localStream.getAudioTracks().forEach(t => t.enabled = isTalking);
+      }
+      updatePttVisual();
+    }
+
+    function createPeer(){
+      if (pc) {
+        try { pc.close(); } catch {}
+      }
+      pc = new RTCPeerConnection({ iceServers: [] });
+      setConn('Gathering route', 'wait');
+
+      pc.onicegatheringstatechange = () => {
+        if (!pc) return;
+        if (pc.iceGatheringState === 'gathering') setConn('Gathering route', 'wait');
+        if (pc.iceGatheringState === 'complete') {
+          setConn(pc.connectionState === 'connected' ? 'Connected' : 'Route ready', 'ok');
+          if (ui.offerOut.value.trim()) ui.copyOfferBtn.disabled = false;
+          if (ui.answerOut.value.trim()) ui.copyAnswerBtn.disabled = false;
+        }
+      };
+
+      pc.onconnectionstatechange = () => {
+        if (!pc) return;
+        const state = pc.connectionState;
+        if (state === 'connected') {
+          setConn('Connected', 'ok');
+          ui.disconnectBtn.disabled = false;
+          ui.pttBtn.disabled = false;
+          ui.armBtn.disabled = true;
+          updatePttVisual();
+          log('Peer link connected. Push-to-talk is live.');
+        } else if (state === 'connecting') {
+          setConn('Connecting', 'wait');
+        } else if (state === 'failed' || state === 'disconnected' || state === 'closed') {
+          setConn('Disconnected', 'warn');
+          ui.disconnectBtn.disabled = true;
+          ui.pttBtn.disabled = true;
+          setTalking(false);
+          log(`Peer link ${state}.`);
+        }
+      };
+
+      pc.ontrack = (event) => {
+        if (!remoteAudio) {
+          remoteAudio = new Audio();
+          remoteAudio.autoplay = true;
+          remoteAudio.playsInline = true;
+        }
+        remoteAudio.srcObject = event.streams[0];
+        remoteAudio.volume = Number(ui.monitorVolume.value) / 100;
+        log('Remote audio stream attached.');
+      };
+    }
+
+    async function ensureMic(){
+      if (localStream) return localStream;
+      localStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true
+        },
+        video: false
+      });
+      localStream.getAudioTracks().forEach(t => t.enabled = false);
+      setMic('Armed', 'ok');
+      updatePttVisual();
+      log('Microphone armed.');
+      return localStream;
+    }
+
+    function attachLocalTracks(){
+      if (!pc || !localStream) return;
+      if (pc.getSenders().length) return;
+      localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+    }
+
+    function copyText(value){
+      if (!value.trim()) return;
+      if (navigator.clipboard?.writeText) return navigator.clipboard.writeText(value);
+      const ta = document.createElement('textarea');
+      ta.value = value;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+    }
+
+    async function createOffer(){
+      await ensureMic();
+      createPeer();
+      attachLocalTracks();
+      const offer = await pc.createOffer({ offerToReceiveAudio: true, offerToReceiveVideo: false });
+      await pc.setLocalDescription(offer);
+      while (pc.iceGatheringState !== 'complete') await sleep(50);
+      ui.offerOut.value = b64(pc.localDescription);
+      ui.copyOfferBtn.disabled = false;
+      await copyText(ui.offerOut.value);
+      log('Offer created and copied. Send it to the other device.');
+    }
+
+    async function answerOffer(){
+      const raw = ui.offerIn.value.trim();
+      if (!raw) throw new Error('Paste an offer first.');
+      await ensureMic();
+      createPeer();
+      await pc.setRemoteDescription(unb64(raw));
+      attachLocalTracks();
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      while (pc.iceGatheringState !== 'complete') await sleep(50);
+      ui.answerOut.value = b64(pc.localDescription);
+      ui.copyAnswerBtn.disabled = false;
+      await copyText(ui.answerOut.value);
+      log('Answer created and copied. Send it back to the first device.');
+    }
+
+    async function acceptAnswer(){
+      const raw = ui.answerIn.value.trim();
+      if (!raw) throw new Error('Paste an answer first.');
+      if (!pc) createPeer();
+      await pc.setRemoteDescription(unb64(raw));
+      log('Answer accepted. Finishing connection.');
+    }
+
+    function clearPairing(){
+      ui.offerOut.value = '';
+      ui.offerIn.value = '';
+      ui.answerOut.value = '';
+      ui.answerIn.value = '';
+      ui.copyOfferBtn.disabled = true;
+      ui.copyAnswerBtn.disabled = true;
+    }
+
+    function disconnect(){
+      setTalking(false);
+      isLatched = false;
+      ui.pttBtn.disabled = true;
+      ui.armBtn.disabled = false;
+      ui.disconnectBtn.disabled = true;
+      if (pc) { try { pc.close(); } catch {} }
+      pc = null;
+      if (remoteAudio) {
+        remoteAudio.pause();
+        remoteAudio.srcObject = null;
+      }
+      setConn(localStream ? 'Ready to pair' : 'Idle', localStream ? 'ok' : '');
+      updatePttVisual();
+      log('Disconnected current session.');
+    }
+
+    function onPressStart(event){
+      event.preventDefault();
+      if (ui.behaviorSelect.value === 'toggle') {
+        isLatched = !isLatched;
+        setTalking(isLatched);
+        return;
+      }
+      setTalking(true);
+    }
+
+    function onPressEnd(event){
+      event.preventDefault();
+      if (ui.behaviorSelect.value === 'toggle') return;
+      setTalking(false);
+    }
+
+    async function toggleWakeLock(){
+      try {
+        if (!('wakeLock' in navigator)) throw new Error('Wake Lock unsupported on this browser.');
+        if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+          ui.wakeBtn.textContent = 'Keep Awake';
+          log('Screen wake lock released.');
+        } else {
+          wakeLock = await navigator.wakeLock.request('screen');
+          ui.wakeBtn.textContent = 'Awake Locked';
+          log('Screen wake lock enabled.');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+            ui.wakeBtn.textContent = 'Keep Awake';
+          });
+        }
+      } catch (error) {
+        log(error.message);
+      }
+    }
+
+    function bind(){
+      ui.handleInput.addEventListener('input', syncLabels);
+      ui.channelInput.addEventListener('input', syncLabels);
+      ui.monitorVolume.addEventListener('input', () => {
+        if (remoteAudio) remoteAudio.volume = Number(ui.monitorVolume.value) / 100;
+        syncLabels();
+      });
+      ui.behaviorSelect.addEventListener('change', () => {
+        isLatched = false;
+        setTalking(false);
+        syncLabels();
+      });
+
+      ui.armBtn.addEventListener('click', async () => {
+        try {
+          await ensureMic();
+          setConn('Ready to pair', 'ok');
+        } catch (error) {
+          setMic('Mic blocked', 'warn');
+          log(`Microphone error: ${error.message}`);
+        }
+      });
+
+      ui.createOfferBtn.addEventListener('click', async () => {
+        try { await createOffer(); } catch (error) { log(error.message); }
+      });
+      ui.answerOfferBtn.addEventListener('click', async () => {
+        try { await answerOffer(); } catch (error) { log(error.message); }
+      });
+      ui.acceptAnswerBtn.addEventListener('click', async () => {
+        try { await acceptAnswer(); } catch (error) { log(error.message); }
+      });
+      ui.copyOfferBtn.addEventListener('click', () => copyText(ui.offerOut.value));
+      ui.copyAnswerBtn.addEventListener('click', () => copyText(ui.answerOut.value));
+      ui.clearOfferBtn.addEventListener('click', () => { ui.offerOut.value=''; ui.copyOfferBtn.disabled = true; });
+      ui.clearAnswerBtn.addEventListener('click', () => { ui.answerOut.value=''; ui.copyAnswerBtn.disabled = true; });
+      ui.disconnectBtn.addEventListener('click', disconnect);
+      ui.togglePairingBtn.addEventListener('click', () => {
+        ui.pairingPanel.classList.toggle('hidden');
+        ui.togglePairingBtn.textContent = ui.pairingPanel.classList.contains('hidden') ? 'Show Pairing' : 'Hide Pairing';
+      });
+
+      ['pointerdown', 'mousedown', 'touchstart'].forEach(type => ui.pttBtn.addEventListener(type, onPressStart));
+      ['pointerup', 'pointercancel', 'mouseleave', 'mouseup', 'touchend', 'touchcancel'].forEach(type => ui.pttBtn.addEventListener(type, onPressEnd));
+      ui.wakeBtn.addEventListener('click', toggleWakeLock);
+
+      window.addEventListener('beforeinstallprompt', (event) => {
+        event.preventDefault();
+        deferredPrompt = event;
+        ui.installBtn.classList.remove('hidden');
+      });
+
+      ui.installBtn.addEventListener('click', async () => {
+        if (!deferredPrompt) return;
+        deferredPrompt.prompt();
+        await deferredPrompt.userChoice;
+        deferredPrompt = null;
+        ui.installBtn.classList.add('hidden');
+      });
+
+      window.addEventListener('appinstalled', () => {
+        ui.installBtn.classList.add('hidden');
+        log('Frontier installed.');
+      });
+
+      document.addEventListener('visibilitychange', async () => {
+        if (document.visibilityState === 'visible' && wakeLock) {
+          try { wakeLock = await navigator.wakeLock.request('screen'); } catch {}
+        }
+      });
+    }
+
+    async function registerSW(){
+      if ('serviceWorker' in navigator) {
+        try {
+          await navigator.serviceWorker.register('./sw.js');
+        } catch (error) {
+          log(`Service worker unavailable: ${error.message}`);
+        }
+      }
+    }
+
+    restorePrefs();
+    bind();
+    registerSW();
+    updatePttVisual();
+    setConn('Idle');
+    setMic('Not armed');
+    setTx('Muted');
+    log('Frontier ready. Arm the mic, then pair two devices.');
+  </script>
+</body>
+</html>

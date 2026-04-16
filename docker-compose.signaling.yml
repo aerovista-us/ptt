@@ -1,0 +1,18 @@
+# Signaling only — use when you run the Next.js PTT web container separately.
+# Full stack (web + signaling) with PTT on host :3010: use docker-compose.yml + WEB_PORT=3010.
+#
+#   docker compose -f docker-compose.signaling.yml --env-file .env up -d --build
+#
+# Rebuild the web image separately with:
+#   NEXT_PUBLIC_SIGNALING_URL=ws://100.115.9.61:8787  (or your MagicDNS host)
+
+services:
+  signaling:
+    build:
+      context: .
+      dockerfile: Dockerfile.signaling
+    restart: unless-stopped
+    ports:
+      - "${SIGNALING_PORT:-8787}:8787"
+    environment:
+      PORT: "8787"

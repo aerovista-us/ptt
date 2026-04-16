@@ -1,0 +1,38 @@
+# AeroVista Frontier — Next.js + WebSocket signaling
+# Browsers resolve NEXT_PUBLIC_SIGNALING_URL; use your host/IP:port, not a Docker-only hostname.
+#
+# Examples:
+#   Local browser:  NEXT_PUBLIC_SIGNALING_URL=ws://localhost:8787
+#   Tailnet central host: NEXT_PUBLIC_SIGNALING_URL=ws://100.115.9.61:8787
+#   Host :3000 is often a different site — default WEB_PORT maps PTT UI to :3010 (see docs/nxcore-tailnet.md).
+#   Signaling-only: docker-compose.signaling.yml
+
+services:
+  signaling:
+    build:
+      context: .
+      dockerfile: Dockerfile.signaling
+    restart: unless-stopped
+    ports:
+      - "${SIGNALING_PORT:-8787}:8787"
+    environment:
+      PORT: "8787"
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_SIGNALING_URL: ${NEXT_PUBLIC_SIGNALING_URL:-ws://localhost:8787}
+    restart: unless-stopped
+    # Next.js listens on $PORT *inside* the container. Set PORT = WEB_PORT so logs
+    # show :3010 (not :3000) while the host publishes the same port (no clash with host :3000).
+    ports:
+      - "${WEB_PORT:-3010}:${WEB_PORT:-3010}"
+    environment:
+      NODE_ENV: production
+      HOSTNAME: "0.0.0.0"
+      PORT: "${WEB_PORT:-3010}"
+    depends_on:
+      signaling:
+        condition: service_healthy
